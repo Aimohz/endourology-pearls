@@ -16,6 +16,7 @@ Steps (stops on the first failure, nothing is pushed by this script):
 Push is left to the caller (`git push`) so it can be confirmed first.
 """
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -89,8 +90,33 @@ def main():
                      key=lambda n: (day_num(n) or 0, n))
     print(f"[2] Extracted {len(names)} files into {pub}")
 
+    # 3a. repair PEARLS entries that have no "url" (the generator sometimes drops it,
+    #     which makes the portal load "undefined" and 404)
+    index = (pub / "index.html").read_text(encoding="utf-8")
+    m = re.search(r"const PEARLS = (\[.*?\]);", index, re.S)
+    if not m:
+        fail("could not find the PEARLS list in index.html")
+    pearls = json.loads(m.group(1))
+    repaired = []
+    for p in pearls:
+        if not p.get("url"):
+            target = f"{p['id']}.html"
+            if not (pub / target).exists():
+                fail(f"PEARLS entry '{p['id']}' has no url and {target} does not exist")
+            pat = re.compile(r'("id"\s*:\s*"%s"\s*,)' % re.escape(p["id"]))
+            if len(pat.findall(index)) != 1:
+                fail(f"cannot safely repair url for '{p['id']}'")
+            index = pat.sub(lambda mm: mm.group(1) + ' "url": "%s",' % target, index)
+            repaired.append(p["id"])
+    if repaired:
+        (pub / "index.html").write_text(index, encoding="utf-8")
+        print(f"[3a] Repaired missing url in index.html for: {', '.join(repaired)}")
+    pearls = json.loads(re.search(r"const PEARLS = (\[.*?\]);", index, re.S).group(1))
+    no_file = [p["id"] for p in pearls if not (pub / p["url"]).exists()]
+    if no_file:
+        fail(f"PEARLS entries point to missing files: {no_file}")
+
     # 3. verify links
-    index = (pub / "index.html").read_text(encoding="utf-8", errors="replace")
     refs = sorted(set(re.findall(r"day\d{2,3}\.html", index)) | set(re.findall(r'"url":\s*"([^"]+\.html)"', index)))
     missing = [r for r in refs if not (pub / r).exists()]
     if missing:
