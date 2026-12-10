@@ -108,9 +108,16 @@ def main():
                 fail(f"cannot safely repair url for '{p['id']}'")
             index = pat.sub(lambda mm: mm.group(1) + ' "url": "%s",' % target, index)
             repaired.append(p["id"])
+    # 3b. sync the hardcoded counts (shown before the page's JS runs) with the real total
+    n = len(pearls)
+    synced = re.sub(r'(<span id="count-label">).*?(</span>)', rf"\g<1>{n} of {n} briefs\g<2>", index, count=1)
+    synced = re.sub(r"\b0 / \d+ Read\b", f"0 / {n} Read", synced, count=1)
+    if synced != index:
+        index = synced
+        repaired.append(f"counts -> {n}")
     if repaired:
         (pub / "index.html").write_text(index, encoding="utf-8")
-        print(f"[3a] Repaired missing url in index.html for: {', '.join(repaired)}")
+        print(f"[3a] Repaired index.html: {', '.join(repaired)}")
     pearls = json.loads(re.search(r"const PEARLS = (\[.*?\]);", index, re.S).group(1))
     no_file = [p["id"] for p in pearls if not (pub / p["url"]).exists()]
     if no_file:
