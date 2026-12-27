@@ -16,6 +16,16 @@ Check both sources and use whichever copy of `endourology-pearls-gh-pages.zip` i
 - `Downloads` on Abdullah's Windows PC (if a device folder is connected) — stage the file.
 Tell him which copy (source + date) you used. Copy it into a fresh empty folder before use.
 
+**Also check for loose day files.** New lessons are sometimes uploaded to the same Drive folder as single
+`dayNN.html` files with no new zip. Search the folder for `title contains 'day' and mimeType = 'text/html'`
+and compare with the highest day in the zip. For any newer `dayNN.html`: deploy the zip first, then copy
+those files into the repo root and add a PEARLS entry for each at the top of `index.html`'s list
+(id, badge, date, category, readTime, figures, url, title, summary). Take the date, title, read time and
+figure count from the **Endourology Pearls Index** sheet in that folder; take the summary from the page's
+own subtitle and headings; reuse an existing category name. Update the hardcoded counts
+(`count-label`, `0 / N Read`), check that every entry's file exists, and commit
+`Update Endourology Pearls through Day NN`.
+
 ## 2. Make sure the repo is current
 Clone or reuse the checkout, then the script runs `git pull --ff-only` itself.
 
